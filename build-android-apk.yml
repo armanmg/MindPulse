@@ -1,0 +1,59 @@
+name: Build MindPulse Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-apk:
+    name: ساخت فایل نصبی اندروید (APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: دریافت سورس پروژه
+        uses: actions/checkout@v4
+
+      - name: نصب Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: نصب Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: تنظیم Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: نصب پکیج‌های پروژه
+        run: npm ci
+
+      - name: تولید پوشه نیتیو اندروید (Expo Prebuild)
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: npx expo prebuild --platform android --clean
+
+      - name: ساخت فایل APK نسخه نهایی (Release)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: آماده‌سازی فایل MindPulse-v1.0.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk ./MindPulse-v1.0.apk
+          ls -lh ./MindPulse-v1.0.apk
+
+      - name: آپلود خروجی قابل دانلود APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MindPulse-Android-APK-v1.0
+          path: ./MindPulse-v1.0.apk
+          retention-days: 30
